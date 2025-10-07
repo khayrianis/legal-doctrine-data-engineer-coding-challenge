@@ -1,0 +1,11 @@
+doc_id,country,expected_language
+MOR-001,Morocco,en
+TUN-002,Tunisia,en
+SEN-003,Senegal,ar
+CAM-004,Cameroon,ar
+COT-005,Cote d'Ivoire,en
+ALG-006,Algeria,ar
+MOR-007,Morocco,fr
+TUN-008,Tunisia,fr
+SEN-009,Senegal,fr
+CAM-010,Cameroon,fr

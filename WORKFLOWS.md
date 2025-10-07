@@ -1,3 +1,5 @@
+[← Back to README](README.md)
+
 # Dagster Workflows Documentation
 
 ## Overview
@@ -8,25 +10,29 @@ This project includes several Dagster workflows (jobs) that orchestrate the ETL 
 
 The pipeline consists of the following assets:
 
-1. **`raw_legal_docs`** -  Loads legal documents from JSONL
-   - Has blocking check: `check_required_fields`
+1. **`raw_legal_docs`** — Loads legal documents from JSONL
+   - Blocking check: `check_required_fields` — Ensures required columns exist and are non-null (id, publication_date, language, title, raw_text). `act_number` is optional.
 
-2. **`manifest_table`** - Loads manifest metadata from CSV
+2. **`manifest_table`** — Loads manifest metadata from CSV
 
-3. **`normalized_acts`** - Normalizes raw legal documents
-   - Has blocking checks:
-     - `check_normalized_required_fields`
-     - `check_normalized_language_enum`
-     - `check_normalized_source_format_enum`
-     - `check_normalized_publication_date_format`
-     - `check_normalized_articles_structure`
-     - `check_normalized_sha256_format`
+3. **`normalized_acts`** — Normalizes raw legal documents
+    - Blocking checks:
+       - `check_normalized_required_fields` — Verifies presence and non-nullness of schema-required fields: id, country, publication_date, language, act_type, title, articles, source_format, sha256.
+       - `check_normalized_language_enum` — Ensures language ∈ {fr, ar, en}.
+       - `check_normalized_source_format_enum` — Ensures source_format ∈ {pdf_text, pdf_scan, html}.
+       - `check_normalized_publication_date_format` — Ensures publication_date is a Date type and ISO YYYY-MM-DD compatible.
+       - `check_normalized_articles_structure` — Ensures articles is a non-empty list of structs with fields {number: string, text: string}.
+       - `check_normalized_sha256_format` — Ensures sha256 is a 64-character lowercase hex string.
 
-4. **`normalized_acts_jsonl`** - Exports normalized data to JSONL file
+4. **`acts_jsonl`** — Exports normalized data to JSONL file
+
+5. **`data_quality_report`** — Generates a Markdown report summarizing data quality
+
+6. **`requests_log_sql`** — Writes the reasoning-only SQL section to a Markdown file
 
 ## Jobs (Workflows)
 
-### 1. `etl_job` - Complete ETL Pipeline
+### 1. `etl_report_job` — Complete ETL Pipeline + Reports
 
 Runs the full pipeline from raw data ingestion to export.
 
@@ -34,49 +40,34 @@ Runs the full pipeline from raw data ingestion to export.
 1. `raw_legal_docs` (with validation)
 2. `manifest_table`
 3. `normalized_acts` (with all validation checks)
-4. `normalized_acts_jsonl` (export to file)
+4. `acts_jsonl` (export to file)
+5. `data_quality_report` (Markdown report)
+6. `requests_log_sql` (SQL reasoning deliverable)
 
 **Run from command line:**
 ```bash
-dagster job execute -m legal_doctrine_data_engineer_coding_challenge.definitions -j etl_job
+dagster job execute -m legal_doctrine_data_engineer_coding_challenge.definitions -j etl_report_job
 ```
 
 **Run from Dagster UI:**
 1. Open Dagster UI: `dagster dev`
-2. Navigate to Jobs → etl_job
+2. Navigate to Jobs → etl_report_job
 3. Click "Launchpad" → "Launch Run"
 
-### 2. `normalize_and_export_job` - Normalization Only
-
-Runs only the normalization and export steps (assumes raw data already exists).
-
-**Run from command line:**
-```bash
-dagster job execute -m legal_doctrine_data_engineer_coding_challenge.definitions -j normalize_and_export_job
-```
-
-### 3. `ingest_raw_data_job` - Data Ingestion Only
-
-Runs only the raw data ingestion steps.
-
-**Run from command line:**
-```bash
-dagster job execute -m legal_doctrine_data_engineer_coding_challenge.definitions -j ingest_raw_data_job
-```
 
 ## Schedules
 
-### `daily_etl_schedule`
+### `hourly_normalization_schedule`
 
-Runs the full ETL pipeline daily at 2 AM.
+Runs the ETL report job every hour at minute 0.
 
-**To enable:**
+**To enable in Dagster UI:**
 1. Start Dagster: `dagster dev`
 2. Go to Automation → Schedules
-3. Find `daily_etl_schedule`
+3. Find `hourly_normalization_schedule`
 4. Toggle to "Running"
 
-**Cron schedule:** `0 2 * * *` (2 AM every day)
+**Cron schedule:** `0 * * * *` (every hour at minute 0)
 
 ## Running the Workflows
 
@@ -84,7 +75,8 @@ Runs the full ETL pipeline daily at 2 AM.
 
 1. **Start Dagster:**
    ```bash
-   cd /home/aymen/legal-doctrine-data-engineer-coding-challenge
+   cd legal-doctrine-data-engineer-coding-challenge/
+   source .venv/bin/activate
    dagster dev
    ```
 
@@ -114,7 +106,7 @@ dagster job list -m legal_doctrine_data_engineer_coding_challenge.definitions
 
 **Execute a job:**
 ```bash
-dagster job execute -m legal_doctrine_data_engineer_coding_challenge.definitions -j etl_job
+dagster job execute -m legal_doctrine_data_engineer_coding_challenge.definitions -j etl_report_job
 ```
 
 **Materialize specific assets:**
@@ -131,8 +123,9 @@ All asset checks are **blocking**, meaning:
 
 ## Output Files
 
-- **Raw data (Parquet):** Managed by `PolarsParquetIOManager`
-- **Normalized JSONL:** `data/normalized/normalized_acts.jsonl`
+- **Normalized JSONL:** `data/normalized/acts.jsonl`
+- **Data Quality Report (Markdown):** `data/normalized/data_quality_report.md`
+- **SQL Reasoning (Markdown):** `data/normalized/sql_requests_log.md`
 
 ## Monitoring
 

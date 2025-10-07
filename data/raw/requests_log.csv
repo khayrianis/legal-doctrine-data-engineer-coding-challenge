@@ -1,0 +1,19 @@
+request_id,country,status,timestamp,url,bytes_downloaded
+REQ-1001,Cameroon,500,2024-06-01 12:00:00,https://gazette.cameroon.gov/example,2048
+REQ-1002,Morocco,429,"Sat, 01 Jun 2024 12:00:00 GMT",https://gazette.morocco.gov/example,1024
+REQ-1003,Algeria,200,01/06/2024 12:00,https://gazette.algeria.gov/example,
+REQ-1004,Senegal,500,"Sat, 01 Jun 2024 12:00:00 GMT",https://gazette.senegal.gov/example,5120
+REQ-1004,Senegal,500,"Sat, 01 Jun 2024 12:00:00 GMT",https://gazette.senegal.gov/example,5120
+REQ-1005,Cameroon,200,2024-06-01T12:00:00,https://gazette.cameroon.gov/example,5120
+REQ-1006,Cote d'Ivoire,200,2024-06-01T12:00:00,https://gazette.coted'ivoire.gov/example,0
+REQ-1007,Senegal,200,2024-06-01 12:00:00,https://gazette.senegal.gov/example,5120
+REQ-1008,Cameroon,200,2024-06-01 12:00:00,https://gazette.cameroon.gov/example,5120
+REQ-1009,Morocco,200,01/06/2024 12:00,https://gazette.morocco.gov/example,5120
+REQ-1010,Cameroon,200,2024-06-01 12:00:00,https://gazette.cameroon.gov/example,
+REQ-1010,Cameroon,200,2024-06-01 12:00:00,https://gazette.cameroon.gov/example,
+REQ-1011,Tunisia,200,01/06/2024 12:00,https://gazette.tunisia.gov/example,1024
+REQ-1011,Tunisia,200,01/06/2024 12:00,https://gazette.tunisia.gov/example,1024
+REQ-1012,Cameroon,200,2024-06-01T12:00:00,https://gazette.cameroon.gov/example,
+REQ-1013,Cameroon,200,01/06/2024 12:00,https://gazette.cameroon.gov/example,
+REQ-1014,Morocco,200,"Sat, 01 Jun 2024 12:00:00 GMT",https://gazette.morocco.gov/example,2048
+REQ-1015,Cote d'Ivoire,404,01/06/2024 12:00,https://gazette.coted'ivoire.gov/example,0
