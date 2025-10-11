@@ -50,7 +50,7 @@
       ```bash
       dagster dev
       ```
-   - Or run via the CLI to launch jobs directly (see job names and exact commands in [WORKFLOWS.md](WORKFLOWS.md)).
-- For detailed guidance on assets, jobs, schedules, checks, and exact CLI commands, see [WORKFLOWS.md](WORKFLOWS.md).
+   - Or run via the CLI to launch jobs directly (see job names and exact commands in [WORKFLOWS.md](src/legal_doctrine_data_engineer_coding_challenge/WORKFLOWS.md).
+- For detailed guidance on assets, jobs, schedules, checks, and exact CLI commands, see [WORKFLOWS.md](src/legal_doctrine_data_engineer_coding_challenge/WORKFLOWS.md).
 
 # 3) Scraping
