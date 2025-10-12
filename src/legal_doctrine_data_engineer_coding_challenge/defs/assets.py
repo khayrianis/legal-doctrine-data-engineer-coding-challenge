@@ -519,6 +519,8 @@ def data_quality_report(
 
     # Initialize report sections
     report_lines = [
+        "[← Back to README](../../README.md)",
+        "",
         "# Data Quality Report - Normalized Legal Acts",
         "",
         f"**Report Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
@@ -750,8 +752,10 @@ def data_quality_report(
     description="SQL reasoning deliverable for the requests_log table.",
 )
 def requests_log_sql(context: dg.AssetExecutionContext) -> None:
-    SQL_REASONING = """# SQL Reasoning for requests_log (DuckDB)
-    
+    SQL_REASONING = """[← Back to README](../../README.md)
+
+# SQL Reasoning for requests_log (DuckDB)
+
 We run these analytics with DuckDB, so this section uses DuckDB-specific syntax
 that may not work unchanged in other databases.
 

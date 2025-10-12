@@ -5,6 +5,7 @@ version = "0.1.0"
 dependencies = [
     "aiofiles>=25.1.0",
     "arabic-reshaper>=3.0.0",
+    "camoufox>=0.4.11",
     "curl-cffi>=0.13.0",
     "dagster==1.11.13",
     "dagster-polars>=0.27.7",
@@ -21,6 +22,7 @@ dependencies = [
 dev = [
     "dagster-webserver",
     "dagster-dg-cli",
+    "pre-commit>=4.3.0",
 ]
 
 [build-system]
@@ -38,5 +40,3 @@ root_module = "legal_doctrine_data_engineer_coding_challenge"
 registry_modules = [
     "legal_doctrine_data_engineer_coding_challenge.components.*",
 ]
-
-

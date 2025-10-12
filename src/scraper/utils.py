@@ -1,17 +1,19 @@
 """Utility functions for the scraper."""
 
 import asyncio
+import json
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List
 
 import aiofiles
-import polars as pl
-from curl_cffi.requests import AsyncSession, Response
-from selectolax.parser import HTMLParser
-from pypdf import PdfReader
 import arabic_reshaper
+import polars as pl
 from bidi.algorithm import get_display
+from camoufox.async_api import AsyncCamoufox
+from curl_cffi.requests import AsyncSession, Response
+from pypdf import PdfReader
+from selectolax.parser import HTMLParser
 
 from .config import config
 
@@ -180,22 +182,14 @@ def load_dataframe_from_ndjson(filepath: Path) -> pl.DataFrame:
     return pl.read_ndjson(filepath)
 
 
-def extract_text_from_pdf(
-    pdf_path: Path, 
-    language: str, 
-    max_pages: int = 6, 
-    include_first_page: bool = False
-) -> str:
+def extract_text_from_pdf(pdf_path: Path, language: str, max_pages: int = 2) -> str:
     """
     Extract text from a PDF file.
 
     Args:
         pdf_path: Path to the PDF file
         language: Language of the document ('fr' or 'ar')
-        max_pages: Maximum number of pages to extract (default: 6)
-        include_first_page: Whether to include the first page in extraction (default: False)
-                           If True, extracts pages 0 to max_pages-1
-                           If False, extracts pages 1 to max_pages (skipping page 0)
+        max_pages: Maximum number of pages to extract (default: 2)
 
     Returns:
         Extracted text content
@@ -203,11 +197,11 @@ def extract_text_from_pdf(
     try:
         reader = PdfReader(pdf_path)
         text = ""
-        
-        # Determine which pages to extract
-        start_page = 0 if include_first_page else 1
+
+        # Always start from page index 3 and extract max_pages
+        start_page = 3
         end_page = min(start_page + max_pages, len(reader.pages))
-        
+
         pages_to_extract = reader.pages[start_page:end_page]
 
         if language == "fr":
@@ -230,3 +224,114 @@ def extract_text_from_pdf(
     except Exception as e:
         print(f"Error extracting text from {pdf_path}: {str(e)}")
         return ""
+
+
+async def summarize_single_document(
+    semaphore: asyncio.Semaphore,
+    doc_id: str,
+    text: str,
+    language: str,
+) -> Dict[str, str]:
+    """
+    Summarize a single document using ChatGPT via Camoufox browser automation.
+
+    Args:
+        semaphore: Semaphore for concurrency control
+        doc_id: Document identifier
+        text: Text content to summarize
+        language: Language of the document ('fr' or 'ar')
+
+    Returns:
+        Dictionary with document id, summary, is_summarized status, and updated_at timestamp
+    """
+    async with semaphore:
+        try:
+            # Build the prompt
+            language_name = "Arabic" if language == "ar" else "French"
+            prompt = f"""**Prompt:**
+
+You are an expert legal document summarizer specialized in *bilingual Algerian legal texts* (French and Arabic) published in the **Journal Officiel de la République Algérienne**.
+Your goal is to generate a concise, structured summary suitable for **semantic indexing in a Retrieval-Augmented Generation (RAG) pipeline**.
+
+Follow these rules carefully:
+
+1. Identify the **document type** (e.g., *Décret présidentiel, Décret exécutif, Loi, Arrêté,* etc.).
+2. Extract and include key **metadata**:
+   * Number and date of the decree or law
+   * Issuing authority (e.g., *Président de la République*, *Premier ministre*, etc.)
+   * Subject or purpose (e.g., budget allocation, institutional creation, appointment, regulation, etc.)
+3. Summarize the **main provisions**:
+   * What the decree or law establishes, authorizes, or regulates
+   * The institutions, ministries, or actors affected
+   * Any financial, administrative, or legal implications
+4. Produce a summary of the input text in the same language as the text itself.
+5. Keep the summary **between 100 and 150 words** and **neutral in tone**.
+
+**Output format:**
+
+```json
+{{"summary": "[clear, structured summary in {language_name}]"}}
+```
+
+---
+
+📄 **Text to summarize:**
+
+```
+{text}
+```
+"""
+
+            # Use Camoufox to interact with ChatGPT
+            async with AsyncCamoufox(headless=True) as browser:
+                page = await browser.new_page()
+                await page.goto("https://chatgpt.com/", wait_until="networkidle")
+
+                # Wait for prompt textarea
+                await page.wait_for_selector("#prompt-textarea", timeout=10000)
+
+                # Inject the prompt into the textarea
+                escaped_prompt = json.dumps(prompt)
+                await page.evaluate(f"""
+                    const textarea = document.querySelector('#prompt-textarea');
+                    const p = textarea.querySelector('p');
+                    if (p) {{
+                        p.textContent = {escaped_prompt};
+                        textarea.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    }}
+                """)
+
+                # Submit the prompt
+                submit_button = await page.wait_for_selector(
+                    "#composer-submit-button", state="visible"
+                )
+                await submit_button.click()
+
+                # Wait for response
+                await page.wait_for_selector("button[aria-label='More actions']")
+
+                # Extract the response
+                response_area = await page.wait_for_selector(
+                    "div[data-message-author-role='assistant'] code"
+                )
+                response_text = await response_area.text_content()
+
+                # Parse the JSON response
+                response_json = json.loads(response_text)
+                summary = response_json.get("summary", "")
+
+                print(f"Summarized document, id={doc_id}")
+                return {
+                    "id": doc_id,
+                    "summary": summary,
+                    "is_summarized": True,
+                    "updated_at": datetime.now(),
+                }
+
+        except Exception as e:
+            print(f"Error summarizing document id={doc_id}, error={str(e)}")
+            return {
+                "id": doc_id,
+                "is_summarized": False,
+                "updated_at": datetime.now(),
+            }

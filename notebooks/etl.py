@@ -580,7 +580,7 @@ def _(duckdb_conn, mo, normalized_request_log):
         ORDER BY
             country ASC
         """,  # noqa: F541
-        engine=duckdb_conn
+        engine=duckdb_conn,
     )
     return
 
@@ -608,7 +608,7 @@ def _(duckdb_conn, mo, normalized_request_log):
         LIMIT
             3;
         """,  # noqa: F541
-        engine=duckdb_conn
+        engine=duckdb_conn,
     )
     return
 
@@ -636,7 +636,7 @@ def _(duckdb_conn, mo, normalized_request_log):
         HAVING
             COUNT(*) > 1;
         """,  # noqa: F541
-        engine=duckdb_conn
+        engine=duckdb_conn,
     )
     return
 
